@@ -1,0 +1,111 @@
+[dev] 共收集 16 个配置项
+  示例: app.name, app.version, database.url, database.password, database.pool.maxActive ...
+[prod] 共收集 15 个配置项
+  示例: app.name, app.version, database.url, database.password, database.pool.maxActive ...
+
+## 配置漂移检测报告
+
+- **环境对比**: `dev` <-> `prod`
+- **dev 配置数**: 16
+- **prod 配置数**: 15
+- **漂移项总计**: 13 项
+  - [安全差异]: 4
+  - [需人工确认]: 3
+  - [异常漂移]: 6
+
+---
+
+### 漂移详情
+
+| 配置项 | dev值 | prod值 | 严重程度 | 分类 | 说明 |
+|---|---|---|---|---|---|
+| `cache.ttl` | `30` | `60` | SUSPICIOUS | 缓存TTL差异 | 缓存TTL差异：dev=30, prod=60 |
+| `database.pool.maxActive` | `50` | `20` | SUSPICIOUS | 性能参数差异 | 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量 |
+| `database.pool.maxIdle` | `10` | `5` | SUSPICIOUS | 性能参数差异 | 性能参数差异：dev=10, prod=5，且dev的值(10.0) > prod的值(5.0)，生产环境通常应具有更大容量 |
+| `database.pool.minIdle` | `2` | `1` | SUSPICIOUS | 性能参数差异 | 性能参数差异：dev=2, prod=1，且dev的值(2.0) > prod的值(1.0)，生产环境通常应具有更大容量 |
+| `feature.newLogin.enabled` | `True` | `False` | SUSPICIOUS | 特性开关遗漏同步 | 特性开关 [feature.newLogin.enabled] 在dev=启用(True), prod=关闭(False)，状态不一致 |
+| `redis.maxActive` | `50` | `20` | SUSPICIOUS | 性能参数差异 | 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量 |
+| `appConfig.maxUploadSize` | `100` | --(不存在) | REVIEW | 未分类 | 配置项 [appConfig.maxUploadSize] 在dev中=100，在prod中不存在 |
+| `appConfig.sessionTimeout` | `3600` | `7200` | REVIEW | 性能参数差异 | 性能参数差异：dev=3600, prod=7200 |
+| `redis.timeout` | `3000` | `5000` | REVIEW | 性能参数差异 | 性能参数差异：dev=3000, prod=5000 |
+| `database.password` | `dev_pass_123` | `prod_pass_456` | SAFE | 密码/密钥隔离 | 检测到密钥/凭证类配置，不同环境的该值应为独立密钥，属于预期隔离 |
+| `database.url` | `jdbc:mysql://dev-db:3306/app` | `jdbc:mysql://prod-db:3306/app` | SAFE | 连接串环境差异 | 连接地址/端口类配置：dev=jdbc:mysql://dev-db:3306/app, prod=jdbc:mysql://prod-db:3306/app，... |
+| `log.level` | `DEBUG` | `INFO` | SAFE | 日志级别差异 | 日志级别差异：dev=DEBUG, prod=INFO，开发环境通常使用更详细的日志级别 |
+| `redis.host` | `dev-redis:6379` | `prod-redis:6379` | SAFE | 连接串环境差异 | 连接地址/端口类配置：dev=dev-redis:6379, prod=prod-redis:6379，不同环境指向不同服务属于预期行为 |
+
+
+## 漂移检测结论
+
+共检测到 13 项配置漂移：
+- [安全项]（预期差异，无需处理）：4 项
+- [需人工确认]：3 项
+- [漂移异常]（建议自动修复）：6 项
+
+自动修复计划：5 项可自动生成PR同步到生产环境，5 项确认保留差异。
+
+建议自动修复项：
+- `database.pool.maxActive`: 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量
+  -> 生产流量通常大于开发环境，database.pool.maxActive在prod为20，dev为50，此漂移不合理 -> 建议统一为50
+- `database.pool.maxIdle`: 性能参数差异：dev=10, prod=5，且dev的值(10.0) > prod的值(5.0)，生产环境通常应具有更大容量
+  -> 生产流量通常大于开发环境，database.pool.maxIdle在prod为5，dev为10，此漂移不合理 -> 建议统一为10
+- `database.pool.minIdle`: 性能参数差异：dev=2, prod=1，且dev的值(2.0) > prod的值(1.0)，生产环境通常应具有更大容量
+  -> 生产流量通常大于开发环境，database.pool.minIdle在prod为1，dev为2，此漂移不合理 -> 建议统一为2
+- `feature.newLogin.enabled`: 特性开关 [feature.newLogin.enabled] 在dev=启用(True), prod=关闭(False)，状态不一致
+  -> 建议对齐：若仅为dev测试，保留差异；若应全量发布，生成PR将prod同步为True，或将prod更新为True
+- `redis.maxActive`: 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量
+  -> 生产流量通常大于开发环境，redis.maxActive在prod为20，dev为50，此漂移不合理 -> 建议统一为50
+
+---
+## 自动生成的 PR 描述
+
+## 配置漂移自动修复 PR
+
+**来源**: 配置漂移检测Agent自动生成
+**对比**: `dev` -> `prod`
+
+### 变更摘要
+
+| 类型 | 数量 |
+|---|---|
+| 自动同步 | 5 |
+| 需人工确认 | 3 |
+| 保留差异 | 5 |
+
+### 自动变更项
+
+| 配置项 | 当前值(dev) | 目标值(prod) | 原因 |
+|---|---|---|---|
+| `database.pool.maxActive` | dev值 | 50 | 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，database.pool.maxActive在prod为20，dev为50，此漂移不合理 -> 建议统一为50 |
+| `database.pool.maxIdle` | dev值 | 10 | 性能参数差异：dev=10, prod=5，且dev的值(10.0) > prod的值(5.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，database.pool.maxIdle在prod为5，dev为10，此漂移不合理 -> 建议统一为10 |
+| `database.pool.minIdle` | dev值 | 2 | 性能参数差异：dev=2, prod=1，且dev的值(2.0) > prod的值(1.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，database.pool.minIdle在prod为1，dev为2，此漂移不合理 -> 建议统一为2 |
+| `feature.newLogin.enabled` | dev值 | True | 特性开关 [feature.newLogin.enabled] 在开发环境已启用(True)，生产环境未同步(False)，怀疑是遗漏，建议对齐 |
+| `redis.maxActive` | dev值 | 50 | 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，redis.maxActive在prod为20，dev为50，此漂移不合理 -> 建议统一为50 |
+
+### 需人工确认项
+
+- **`appConfig.maxUploadSize`**: 配置项 [appConfig.maxUploadSize] 在dev中=100，在prod中不存在
+- **`appConfig.sessionTimeout`**: 性能参数差异：dev=3600, prod=7200
+- **`redis.timeout`**: 性能参数差异：dev=3000, prod=5000
+
+### 回滚方案
+1. 如自动同步导致问题，可使用 `git revert` 回滚此PR
+2. 或手动将对应配置项恢复为原值
+
+---
+## API 更新计划
+
+配置中心: apollo
+操作数: 5
+  - update database.pool.maxActive = 50 | 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，database.pool.maxActive在prod为20，dev为50，此漂移不合理 -> 建议统一为50
+  - update database.pool.maxIdle = 10 | 性能参数差异：dev=10, prod=5，且dev的值(10.0) > prod的值(5.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，database.pool.maxIdle在prod为5，dev为10，此漂移不合理 -> 建议统一为10
+  - update database.pool.minIdle = 2 | 性能参数差异：dev=2, prod=1，且dev的值(2.0) > prod的值(1.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，database.pool.minIdle在prod为1，dev为2，此漂移不合理 -> 建议统一为2
+  - update feature.newLogin.enabled = True | 特性开关 [feature.newLogin.enabled] 在开发环境已启用(True)，生产环境未同步(False)，怀疑是遗漏，建议对齐
+  - update redis.maxActive = 50 | 性能参数差异：dev=50, prod=20，且dev的值(50.0) > prod的值(20.0)，生产环境通常应具有更大容量
+-> 建议: 生产流量通常大于开发环境，redis.maxActive在prod为20，dev为50，此漂移不合理 -> 建议统一为50
